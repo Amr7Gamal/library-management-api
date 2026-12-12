@@ -1,58 +1,133 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Library Management API
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+RESTful API built with Laravel, Laravel Sanctum, Eloquent ORM, and MySQL for managing library books and categories with token-based authentication.
 
-## About Laravel
+## Tech Stack
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- PHP 8.3+
+- Laravel 13
+- Laravel Sanctum 4
+- MySQL
+- Pest (Feature Tests)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Setup
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+1. Clone the repository:
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone https://github.com/Amr7Gamal/library-management-api.git
+cd library-management-api
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+2. Install PHP dependencies:
 
-## Contributing
+```bash
+composer install
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+3. Create your environment file and generate an application key:
 
-## Code of Conduct
+```bash
+cp .env.example .env
+php artisan key:generate
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+4. Configure your MySQL connection in `.env`:
 
-## Security Vulnerabilities
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=library_api
+DB_USERNAME=root
+DB_PASSWORD=
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+5. Run database migrations:
 
-## License
+```bash
+php artisan migrate
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+6. Start the local development server:
+
+```bash
+php artisan serve
+```
+
+## Database Schema
+
+### `users`
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | bigint | Primary key |
+| `name` | string | |
+| `email` | string | Unique |
+| `password` | string | Hashed |
+| `created_at` / `updated_at` | timestamp | |
+
+### `categories`
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | bigint | Primary key |
+| `name` | string | Unique |
+| `description` | text | Nullable |
+| `created_at` / `updated_at` | timestamp | |
+
+### `books`
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | bigint | Primary key |
+| `title` | string | |
+| `author` | string | |
+| `price` | decimal(8,2) | Default `0.00` |
+| `description` | text | Nullable |
+| `category_id` | foreignId | References `categories.id` (`cascade` on delete) |
+| `created_at` / `updated_at` | timestamp | |
+
+### `personal_access_tokens`
+Stores Laravel Sanctum API tokens for authenticated users.
+
+### Relationships
+- `Category` has many `Book` records (`hasMany`).
+- `Book` belongs to one `Category` (`belongsTo`).
+
+## API Endpoints
+
+Include `Accept: application/json` on all requests. Protected endpoints require `Authorization: Bearer <token>`.
+
+### Authentication
+
+| Method | Endpoint | Auth | Body / Notes |
+| --- | --- | --- | --- |
+| `POST` | `/api/register` | Public | `name`, `email`, `password`, `password_confirmation` |
+| `POST` | `/api/login` | Public | `email`, `password` |
+| `GET` | `/api/profile` | Sanctum | Returns the authenticated user |
+| `GET` | `/api/user` | Sanctum | Alias for the authenticated user |
+| `POST` | `/api/logout` | Sanctum | Revokes the current access token |
+
+### Categories
+
+| Method | Endpoint | Auth | Body / Notes |
+| --- | --- | --- | --- |
+| `GET` | `/api/categories` | Sanctum | Lists all categories with `books_count` |
+| `POST` | `/api/categories` | Sanctum | `name` (required, unique), `description` (nullable) |
+| `GET` | `/api/categories/{id}` | Sanctum | Returns category details with its `books` |
+| `PUT` / `PATCH` | `/api/categories/{id}` | Sanctum | `name`, `description` |
+| `DELETE` | `/api/categories/{id}` | Sanctum | Deletes the category |
+
+### Books
+
+| Method | Endpoint | Auth | Body / Notes |
+| --- | --- | --- | --- |
+| `GET` | `/api/books` | Sanctum | Paginated (`10` per page) with `category`; supports `?title=`, `?search=`, `?category_id=` |
+| `POST` | `/api/books` | Sanctum | `title`, `author`, `price`, `category_id`, `description` (nullable) |
+| `GET` | `/api/books/{id}` | Sanctum | Returns book details with its `category` |
+| `PUT` / `PATCH` | `/api/books/{id}` | Sanctum | `title`, `author`, `price`, `category_id`, `description` |
+| `DELETE` | `/api/books/{id}` | Sanctum | Deletes the book |
+
+## Running Tests
+
+```bash
+php artisan test
+```
